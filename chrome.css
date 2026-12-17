@@ -1,0 +1,163 @@
+/* Zen Tab Tree. tab-tree.uc.js sets these tab attributes:
+ * ztt-depth (1 to 3): the level of a child tab. ztt-hidden: the tab is in a folded subtree.
+ * ztt-count: the number of descendants. ztt-folded: the descendants are hidden.
+ * ztt-t1 to ztt-t3, ztt-b1 to ztt-b3: the line of that level starts (t) or ends (b) in this row. */
+
+/* Children of a folded tab do not show, also in the collapsed sidebar. */
+.tabbrowser-tab[ztt-hidden],
+tab-group[split-view-group]:has(> .tab-group-container > .tabbrowser-tab[ztt-hidden]) {
+  display: none !important;
+}
+
+/* The tree shows only in the expanded sidebar. The collapsed sidebar shows icons only.
+ * Like the line of an open folder (expand-on-hover), each tab with children has a 1px line beside
+ * its descendants, with a 4px gap at each end. The tree line is brighter than the folder line.
+ * Each level is indented 16px. The line of a level is in the middle of the space that its indent makes.
+ * A split view is one row of the tree: tab-tree.uc.js sets the attributes on the split view element. */
+:root[zen-sidebar-expanded="true"] :is(.tabbrowser-tab, tab-group[split-view-group])[ztt-depth] {
+  --ztt-indent: 16px;
+  --ztt-row-start: 2px; /* the start of the row highlight in the tab: Zen's expanded sidebar */
+  :root[zen-eoh-expanded] & {
+    --ztt-row-start: var(--eoh-tab-inset, 11px); /* expand-on-hover's overlay */
+  }
+  --ztt-x: calc(var(--ztt-row-start) + var(--ztt-indent) / 2 - 0.5px);
+  --ztt-line: linear-gradient(
+    color-mix(in srgb, currentColor 60%, transparent),
+    color-mix(in srgb, currentColor 60%, transparent)
+  );
+
+  &[ztt-depth="1"] { --ztt-d: 1; }
+  &[ztt-depth="2"] { --ztt-d: 2; }
+  &[ztt-depth="3"] { --ztt-d: 3; }
+  & > .tab-stack {
+    margin-inline-start: calc(var(--ztt-d) * var(--ztt-indent)) !important;
+  }
+  /* The box of a split view has its own inset (margin), so indent the split view element. */
+  &[split-view-group] {
+    position: relative;
+    padding-inline-start: calc(var(--ztt-d) * var(--ztt-indent)) !important;
+  }
+
+  &[ztt-t1] { --ztt-t1: 4px; }
+  &[ztt-b1] { --ztt-b1: 4px; }
+  &[ztt-t2] { --ztt-t2: 4px; }
+  &[ztt-b2] { --ztt-b2: 4px; }
+  &[ztt-t3] { --ztt-t3: 4px; }
+  &[ztt-b3] { --ztt-b3: 4px; }
+  &:is([ztt-depth="2"], [ztt-depth="3"]) { --ztt-l2: var(--ztt-line); }
+  &[ztt-depth="3"] { --ztt-l3: var(--ztt-line); }
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    inset-block: 0;
+    inset-inline-start: var(--ztt-x);
+    width: calc(2 * var(--ztt-indent) + 1px);
+    background:
+      var(--ztt-line) 0 var(--ztt-t1, 0px) / 1px calc(100% - var(--ztt-t1, 0px) - var(--ztt-b1, 0px)) no-repeat,
+      var(--ztt-l2, none) var(--ztt-indent) var(--ztt-t2, 0px) / 1px calc(100% - var(--ztt-t2, 0px) - var(--ztt-b2, 0px)) no-repeat,
+      var(--ztt-l3, none) calc(2 * var(--ztt-indent)) var(--ztt-t3, 0px) / 1px calc(100% - var(--ztt-t3, 0px) - var(--ztt-b3, 0px)) no-repeat;
+  }
+}
+
+/* Tab drag (tab-tree.uc.js): a drop into a row outlines the row. A drop between rows shows a line
+ * that starts at the new level. These replace Zen's drop line. */
+.tabbrowser-tab[ztt-drop-target] > .tab-stack > .tab-background,
+tab-group[ztt-drop-target] > .tab-group-container {
+  outline: 2px solid color-mix(in srgb, currentColor 55%, transparent) !important;
+  outline-offset: -2px;
+}
+:root[ztt-dropping] :is(#zen-drag-indicator, .tab-drop-indicator) {
+  display: none !important;
+}
+#ztt-drop-line {
+  position: fixed;
+  z-index: 1000;
+  height: 2px;
+  pointer-events: none;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--zen-primary-color, currentColor) 50%, light-dark(rgba(0, 0, 0, 0.85), rgba(255, 255, 255, 0.95)) 50%);
+}
+#ztt-drop-line::before {
+  /* A ring at the start of the line, as on Zen's drop line. */
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: -2px;
+  width: 2px;
+  height: 2px;
+  border: 2px solid color-mix(in srgb, var(--zen-primary-color, currentColor) 50%, light-dark(rgba(0, 0, 0, 0.85), rgba(255, 255, 255, 0.95)) 50%);
+  border-radius: 50%;
+}
+
+/* The fold toggle: the number of descendants and a chevron, before the close button.
+ * Click it to fold or unfold. */
+.ztt-twisty {
+  display: none;
+}
+/* At rest the hidden close button takes no space, so the toggle is at the end of the row.
+ * On hover the close button shows in its usual place and the toggle moves before it.
+ * expand-on-hover lets the close button cover the end of the title (margin -24px). On hover, give the
+ * close button its own space, so it does not cover the toggle. The repeated selectors win over
+ * expand-on-hover's rule. */
+:root[zen-sidebar-expanded="true"]
+  #navigator-toolbox
+  .tabbrowser-tab.tabbrowser-tab[ztt-count][ztt-count]:is(:hover, [multiselected][selected])
+  > .tab-stack
+  > .tab-content
+  > .tab-close-button {
+  margin-inline-start: 0 !important;
+}
+/* expand-on-hover also fades the end of the title on hover (44px), because its close button covers
+ * the title. Here nothing covers the title, so use Firefox's usual short fade, only when the title is cut. */
+:root[zen-sidebar-expanded="true"]
+  #navigator-toolbox
+  .tabbrowser-tab.tabbrowser-tab[ztt-count][ztt-count]:is(:hover, [multiselected][selected])
+  > .tab-stack
+  > .tab-content
+  > .tab-label-container {
+  mask-image: none !important;
+  &[textoverflow] {
+    mask-image: linear-gradient(to left, transparent, black var(--tab-label-mask-size, 2em)) !important;
+  }
+}
+:root[zen-sidebar-expanded="true"] .tabbrowser-tab[ztt-count] {
+
+  & .ztt-twisty {
+    display: flex;
+    gap: 2px;
+    height: 20px;
+    margin-inline: 4px 2px;
+    padding-inline: 5px 3px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.65;
+    &::before {
+      content: attr(count);
+    }
+    &::after {
+      content: "";
+      width: 12px;
+      height: 12px;
+      background: url("chrome://global/skin/icons/arrow-down.svg") center / 10px no-repeat;
+      -moz-context-properties: fill;
+      fill: currentColor;
+      transition: rotate 0.15s;
+    }
+    &:hover {
+      opacity: 1;
+      background-color: color-mix(in srgb, currentColor 14%, transparent);
+    }
+  }
+  /* Folded: the chevron points to the side. */
+  &[ztt-folded] .ztt-twisty {
+    opacity: 0.9;
+    &::after {
+      rotate: -90deg;
+    }
+  }
+}

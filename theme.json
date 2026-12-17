@@ -1,0 +1,14 @@
+{
+	"id": "zen-tab-tree",
+	"name": "Tab Tree",
+	"description": "Shows a tab that you open from a link as a child of the tab that opened it. Children are indented in the expanded sidebar, and a toggle on the parent tab folds them. No AI, no network.",
+	"homepage": "https://github.com/Rishabh672003/zen-tab-tree",
+	"version": "0.1.0",
+	"style": { "chrome": "chrome.css" },
+	"scripts": {
+		"tab-tree.uc.js": {
+			"include": ["chrome://browser/content/browser.xhtml"]
+		}
+	},
+	"readme": "README.md"
+}
