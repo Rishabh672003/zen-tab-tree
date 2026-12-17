@@ -52,4 +52,13 @@ A Zen split view is one row of the tree.
 
 ## Tests
 
-The tests are in the [zen-expand-on-hover](https://github.com/Rishabh672003/zen-expand-on-hover) repository, in `tests/regress/tabtree*.js`.
+The tests are in `tests/`. Each test runs in its own headless Zen.
+The tests use the test runner of [zen-expand-on-hover](https://github.com/Rishabh672003/zen-expand-on-hover) and its hover overlay.
+Clone both repositories into the same folder. Then, in `zen-tab-tree`, run:
+
+```sh
+python3 ../zen-expand-on-hover/tests/run.py --regress tests             # all tests
+python3 ../zen-expand-on-hover/tests/run.py --regress tests tabtreedrag # one test
+```
+
+Screenshots and logs go to `/tmp/eoh-tests`.
